@@ -1,16 +1,26 @@
-import { useState } from "react"
-import { type Livre, livres as livresInitiaux, genres } from "./data"
+import { useState, useEffect } from "react"
+import api from "./api"
+import { type Livre, genres } from "./data"
 import Modallivre from "./Modallivre"
 import ModalCondition from "./ModalCondition"
 import Cartelivre from "./Cartelivre"
 
 export default function Livres() {
-  const [listeLivres, setListeLivres] = useState<Livre[]>(livresInitiaux)
-  const [recherche, setRecherche] = useState("")
+  const [listeLivres, setListeLivres] = useState<Livre[]>([])
+  const [loading, setLoading]         = useState(true)
+  const [recherche, setRecherche]     = useState("")
   const [genreSelectionne, setGenreSelectionne] = useState("Tous")
   const [livreSelectionne, setLivreSelectionne] = useState<Livre | null>(null)
   const [afficherConditions, setAfficherConditions] = useState(false)
-  const [conditionAcceptee, setConditionAcceptee] = useState(false)
+  const [conditionAcceptee, setConditionAcceptee]   = useState(false)
+
+  // ── Charger les livres depuis le backend ──
+  useEffect(() => {
+    api.get("/livres")
+      .then(res => setListeLivres(res.data))
+      .catch(err => console.error(err))
+      .finally(() => setLoading(false))
+  }, [])
 
   const livresFiltres = listeLivres.filter((l) =>
     (l.titre.toLowerCase().includes(recherche.toLowerCase()) ||
@@ -18,23 +28,43 @@ export default function Livres() {
     (genreSelectionne === "Tous" || l.genre === genreSelectionne)
   )
 
-  const emprunterLivre = () => {
+  // ── Emprunter → appel backend ──
+  const emprunterLivre = async () => {
     if (!livreSelectionne || !conditionAcceptee) return
-    setListeLivres((prev) =>
-      prev.map((l) => l.id === livreSelectionne.id ? { ...l, disponible: false } : l)
-    )
-    setLivreSelectionne(null)
-    setAfficherConditions(false)
-    setConditionAcceptee(false)
+    try {
+      await api.post("/emprunts", { livreId: livreSelectionne.id })
+
+      // Mettre à jour le stock localement
+      setListeLivres(prev =>
+        prev.map(l =>
+          l.id === livreSelectionne.id
+            ? { ...l, stock: (l.stock ?? 1) - 1, disponible: ((l.stock ?? 1) - 1) > 0 }
+            : l
+        )
+      )
+
+      alert(`✅ Livre "${livreSelectionne.titre}" emprunté avec succès !`)
+    } catch (err: any) {
+      alert(err.response?.data?.message || "Erreur lors de l'emprunt.")
+    } finally {
+      setLivreSelectionne(null)
+      setAfficherConditions(false)
+      setConditionAcceptee(false)
+    }
   }
+
+  if (loading) return (
+    <div className="flex items-center justify-center py-20 text-gray-400">
+      Chargement des livres...
+    </div>
+  )
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-8">
 
-      {/* Titre */}
       <div className="mb-6">
-        <h2 className="text-3xl font-black text-gray-800">Catalogue des livres📖</h2>
-        <p className="text-gray-500 mt-1">{listeLivres.length} livres disponibles</p>
+        <h2 className="text-3xl font-black text-gray-800">Catalogue des livres 📖</h2>
+        <p className="text-gray-500 mt-1">{listeLivres.length} livres dans la bibliothèque</p>
       </div>
 
       {/* Recherche */}
@@ -42,7 +72,7 @@ export default function Livres() {
         <div className="flex flex-col md:flex-row gap-4">
           <input
             type="text"
-            placeholder="🔍  Rechercher un livre ou un auteur..."
+            placeholder="🔍 Rechercher un livre ou un auteur..."
             value={recherche}
             onChange={(e) => setRecherche(e.target.value)}
             className="flex-1 border-2 border-blue-200 rounded-xl px-4 py-3 text-gray-700 focus:outline-none focus:border-blue-500 bg-blue-50"
@@ -64,10 +94,10 @@ export default function Livres() {
         ))}
       </div>
 
-      {livresFiltres.length === 0 && (
+      {livresFiltres.length === 0 && !loading && (
         <div className="text-center py-16 text-gray-400">
           <div className="text-5xl mb-4">🔍</div>
-          <p className="text-lg">ce livre n'est pas disponible en ce moment dans la bibliotheque</p>
+          <p className="text-lg">Aucun livre trouvé.</p>
         </div>
       )}
 

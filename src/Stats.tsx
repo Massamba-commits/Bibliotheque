@@ -7,6 +7,7 @@ type Livre = {
     annee: number;
     disponible: boolean;
     image: string;
+    
 }
 export default function Livre() {
   return (
