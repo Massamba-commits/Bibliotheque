@@ -1,320 +1,305 @@
 import { useState } from "react"
+import { BookMarked } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
+import { Eye, EyeOff, BookOpen, Mail, Lock, User, Library } from "lucide-react"
 import api from "./api"
 
+
 type PageAuth = "login" | "inscription" | "reset"
+type Props    = { onConnexion: (user: any, token: string) => void }
 
-type Props = {
-  onConnexion: (user: any, token: string) => void
-}
+const emailValide = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)
 
-// ─── Validation ───────────────────────────────────────
-const emailValide = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-
-const validerMotDePasse = (password: string) => ({
-  longueur: password.length >= 6,
-  majuscule: /[A-Z]/.test(password),
-  minuscule: /[a-z]/.test(password),
-  chiffre: /[0-9]/.test(password),
-  special: /[!@#$%^&*(),.?":{}|<>]/.test(password),
+const validerMdp = (p: string) => ({
+  longueur:  p.length >= 6,
+  majuscule: /[A-Z]/.test(p),
+  minuscule: /[a-z]/.test(p),
+  chiffre:   /[0-9]/.test(p),
+  special:   /[!@#$%^&*(),.?":{}|<>]/.test(p),
 })
 
-function getForce(password: string) {
-  const v = validerMotDePasse(password)
-  const score = Object.values(v).filter(Boolean).length
-  const config: Record<number, { label: string; color: string; width: string }> = {
-    0: { label: "",            color: "bg-gray-200",   width: "w-0"    },
-    1: { label: "Très faible", color: "bg-red-500",    width: "w-1/4"  },
-    2: { label: "Faible",      color: "bg-orange-400", width: "w-2/4"  },
-    3: { label: "Moyen",       color: "bg-yellow-400", width: "w-3/4"  },
-    4: { label: "Fort",        color: "bg-green-400",  width: "w-full" },
-    5: { label: "Très fort",   color: "bg-green-600",  width: "w-full" },
-  }
-  const labelColor: Record<number, string> = {
-    0: "text-gray-400", 1: "text-red-500", 2: "text-orange-400",
-    3: "text-yellow-500", 4: "text-green-500", 5: "text-green-700",
-  }
-  return { score, ...config[score], labelColor: labelColor[score], validation: v }
+function getForce(p: string) {
+  const score = Object.values(validerMdp(p)).filter(Boolean).length
+  const cfg = [
+    { label: "",            color: "bg-white/10",   width: "w-0",    text: "text-white/30"  },
+    { label: "Très faible", color: "bg-red-500",    width: "w-1/5",  text: "text-red-400"   },
+    { label: "Faible",      color: "bg-orange-400", width: "w-2/5",  text: "text-orange-400"},
+    { label: "Moyen",       color: "bg-yellow-400", width: "w-3/5",  text: "text-yellow-400"},
+    { label: "Fort",        color: "bg-emerald-400",width: "w-4/5",  text: "text-emerald-400"},
+    { label: "Très fort",   color: "bg-emerald-500",width: "w-full", text: "text-emerald-400"},
+  ]
+  return { score, ...cfg[score] }
 }
 
-function EyeIcon({ visible }: { visible: boolean }) {
-  return visible ? (
-    <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none"
-      viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-      <path strokeLinecap="round" strokeLinejoin="round"
-        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-    </svg>
-  ) : (
-    <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none"
-      viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-      <path strokeLinecap="round" strokeLinejoin="round"
-        d="M13.875 18.825A10.05 10.05 0 0112 19c-4.477 0-8.268-2.943-9.542-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88L6.59 6.59m7.532 7.532l3.29 3.29M3 3l18 18" />
-    </svg>
-  )
-}
-
-function BarreForce({ password }: { password: string }) {
-  if (password.length === 0) return null
-  const force = getForce(password)
-  return (
-    <div className="mt-2">
-      <div className="h-1.5 w-full bg-gray-200 rounded-full overflow-hidden">
-        <div className={`h-full rounded-full transition-all duration-300 ${force.color} ${force.width}`} />
-      </div>
-      <p className={`text-xs font-semibold mt-1 ${force.labelColor}`}>{force.label}</p>
-    </div>
-  )
-}
-
-function ConditionsMotDePasse({ password }: { password: string }) {
-  const validation = validerMotDePasse(password)
-  return (
-    <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 mt-2 space-y-1">
-      {[
-        { label: "6 caractères minimum",          ok: validation.longueur  },
-        { label: "Une majuscule (A-Z)",            ok: validation.majuscule },
-        { label: "Une minuscule (a-z)",            ok: validation.minuscule },
-        { label: "Un chiffre (0-9)",               ok: validation.chiffre   },
-        { label: "Un caractère spécial (!@#$...)", ok: validation.special   },
-      ].map((r) => (
-        <div key={r.label}
-          className={`flex items-center gap-2 text-xs ${r.ok ? "text-green-600" : "text-red-400"}`}>
-          <span>{r.ok ? "✅" : "❌"}</span>
-          <span>{r.label}</span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-type ChampMdpProps = {
-  placeholder?: string
-  value: string
-  onChange: (val: string) => void
-  visible: boolean
-  onToggle: () => void
-  showForce?: boolean
-  showConds?: boolean
-  showCondsVisible?: boolean
-}
-
-function ChampMotDePasse({
-  placeholder = "Mot de passe", value, onChange, visible,
-  onToggle, showForce = false, showConds = false, showCondsVisible = false,
-}: ChampMdpProps) {
-  const valide = Object.values(validerMotDePasse(value)).every(Boolean)
+function ChampMdp({ placeholder, value, onChange, visible, onToggle, showForce, showConds, showCondsVisible }: {
+  placeholder?: string; value: string; onChange: (v: string) => void
+  visible: boolean; onToggle: () => void
+  showForce?: boolean; showConds?: boolean; showCondsVisible?: boolean
+}) {
+  const force = getForce(value)
+  const v     = validerMdp(value)
   return (
     <div>
       <div className="relative">
+        <Lock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/25" />
         <input
           type={visible ? "text" : "password"}
-          placeholder={placeholder}
+          placeholder={placeholder || "Mot de passe"}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className={`w-full px-3 py-2 pr-10 border rounded-lg focus:ring-2 focus:ring-blue-400 ${
-            value.length === 0 ? "border-blue-200" : valide ? "border-green-400" : "border-red-400"
-          }`}
+          onChange={e => onChange(e.target.value)}
+          className="w-full bg-white/[0.06] border border-white/10 text-white placeholder-white/25 rounded-xl pl-11 pr-11 py-3 text-sm focus:outline-none focus:border-indigo-500/60 focus:ring-1 focus:ring-indigo-500/30 transition"
         />
         <button type="button" onClick={onToggle}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-blue-500 transition-colors">
-          <EyeIcon visible={visible} />
+          className="absolute right-4 top-1/2 -translate-y-1/2 text-white/25 hover:text-white/60 transition">
+          {visible ? <EyeOff size={16} /> : <Eye size={16} />}
         </button>
       </div>
-      {showForce && <BarreForce password={value} />}
-      {showConds && showCondsVisible && <ConditionsMotDePasse password={value} />}
+      {showForce && value.length > 0 && (
+        <div className="mt-2">
+          <div className="h-1 w-full bg-white/10 rounded-full overflow-hidden">
+            <div className={`h-full rounded-full transition-all duration-300 ${force.color} ${force.width}`} />
+          </div>
+          <p className={`text-xs mt-1 font-medium ${force.text}`}>{force.label}</p>
+        </div>
+      )}
+      {showConds && showCondsVisible && (
+        <div className="bg-white/[0.04] border border-white/[0.07] rounded-xl p-3 mt-2 space-y-1.5">
+          {[
+            { label: "6 caractères minimum",  ok: v.longueur  },
+            { label: "Une majuscule (A-Z)",    ok: v.majuscule },
+            { label: "Une minuscule (a-z)",    ok: v.minuscule },
+            { label: "Un chiffre (0-9)",       ok: v.chiffre   },
+            { label: "Un caractère spécial",   ok: v.special   },
+          ].map(r => (
+            <div key={r.label} className={`flex items-center gap-2 text-xs ${r.ok ? "text-emerald-400" : "text-white/30"}`}>
+              <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${r.ok ? "bg-emerald-400" : "bg-white/20"}`} />
+              {r.label}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
 
-// ─── Composant principal ──────────────────────────────
 export default function Authentification({ onConnexion }: Props) {
-  const [page, setPage]               = useState<PageAuth>("login")
-  const [email, setEmail]             = useState("")
-  const [password, setPassword]       = useState("")
-  const [nom, setNom]                 = useState("")
-  const [showConditions, setShowConditions] = useState(false)
-  const [erreur, setErreur]           = useState("")
-  const [loading, setLoading]         = useState(false)
-  const [showPassLogin, setShowPassLogin] = useState(false)
-  const [showPassReg, setShowPassReg]     = useState(false)
+  const [page,      setPage]      = useState<PageAuth>("login")
+  const [email,     setEmail]     = useState("")
+  const [password,  setPassword]  = useState("")
+  const [nom,       setNom]       = useState("")
+  const [showConds, setShowConds] = useState(false)
+  const [erreur,    setErreur]    = useState("")
+  const [loading,   setLoading]   = useState(false)
+  const [showPL,    setShowPL]    = useState(false)
+  const [showPR,    setShowPR]    = useState(false)
 
-  const resetChamps = () => {
-    setEmail(""); setPassword(""); setNom("")
-    setErreur(""); setShowConditions(false)
-    setShowPassLogin(false); setShowPassReg(false)
-  }
+  const reset = () => { setEmail(""); setPassword(""); setNom(""); setErreur(""); setShowConds(false); setShowPL(false); setShowPR(false) }
+  const goTo  = (p: PageAuth) => { reset(); setPage(p) }
 
-  const changerPage = (p: PageAuth) => { resetChamps(); setPage(p) }
-
-  // ── Login → appel API ──
   const handleLogin = async () => {
     if (!email || !password) return setErreur("Veuillez remplir tous les champs.")
     if (!emailValide(email)) return setErreur("Adresse email invalide.")
     try {
       setLoading(true)
-      const res = await api.post("/auth/login", { email, password })
-      const { access_token, user } = res.data
-      localStorage.setItem("token", access_token)
-      localStorage.setItem("user", JSON.stringify(user))
-      onConnexion(user, access_token)
-    } catch (err: any) {
-      setErreur(err.response?.data?.message || "Erreur de connexion.")
-    } finally {
-      setLoading(false)
-    }
+      const { data } = await api.post("/auth/login", { email, password })
+      localStorage.setItem("token", data.access_token)
+      localStorage.setItem("user", JSON.stringify(data.user))
+      onConnexion(data.user, data.access_token)
+    } catch (e: any) {
+      setErreur(e.response?.data?.message || "Identifiants incorrects.")
+    } finally { setLoading(false) }
   }
 
-  // ── Register → appel API ──
   const handleRegister = async () => {
     if (!nom || !email || !password) return setErreur("Veuillez remplir tous les champs.")
     if (!emailValide(email)) return setErreur("Adresse email invalide.")
     try {
       setLoading(true)
       await api.post("/auth/register", { nom, email, password })
-      setErreur("")
-      alert("Compte créé ! Vous pouvez vous connecter.")
-      changerPage("login")
-    } catch (err: any) {
-      setErreur(err.response?.data?.message || "Erreur lors de l'inscription.")
-    } finally {
-      setLoading(false)
-    }
+      alert("Compte créé avec succès ! Connectez-vous.")
+      goTo("login")
+    } catch (e: any) {
+      setErreur(e.response?.data?.message || "Erreur lors de l'inscription.")
+    } finally { setLoading(false) }
   }
 
   const handleReset = () => {
-    if (!email) return setErreur("Veuillez entrer votre email.")
+    if (!email) return setErreur("Veuillez entrer votre adresse email.")
     if (!emailValide(email)) return setErreur("Adresse email invalide.")
-    alert(`Lien de réinitialisation envoyé à ${email}`)
+    alert(`Un lien de réinitialisation a été envoyé à ${email}`)
   }
 
+  const inputBase = "w-full bg-white/[0.06] border border-white/10 text-white placeholder-white/25 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-indigo-500/60 focus:ring-1 focus:ring-indigo-500/30 transition"
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-blue-50 px-4">
-      <div className="w-full max-w-md bg-white border border-blue-200 rounded-2xl shadow-lg p-6 space-y-5">
-        <h1 className="text-3xl font-bold text-center text-blue-800 bg-blue-100 border border-blue-300 rounded-xl py-2">
-          Authentification
-        </h1>
+    <div className="min-h-screen animated-bg flex">
 
-        {erreur && (
-          <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-lg px-4 py-3">
-            {erreur}
+      {/* Left branding */}
+      <div className="hidden lg:flex flex-col justify-between w-[42%] p-12 relative overflow-hidden">
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute top-20 left-10 w-72 h-72 bg-indigo-600/10 rounded-full blur-3xl" />
+          <div className="absolute bottom-20 right-10 w-56 h-56 bg-amber-400/10 rounded-full blur-3xl" />
+        </div>
+
+        <div className="relative z-10 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-amber-400 flex items-center justify-center shadow-lg">
+            <Library size={20} color="white" strokeWidth={2.5} />
           </div>
-        )}
-
-        {/* ── LOGIN ── */}
-        {page === "login" && (
-          <div className="space-y-4">
-            <div>
-              <input type="email" placeholder="exemple@gmail.com" value={email}
-                onChange={(e) => { setEmail(e.target.value); setErreur("") }}
-                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-400 ${
-                  email.length > 0 && !emailValide(email) ? "border-red-400" : "border-blue-200"
-                }`}
-              />
-              {email.length > 0 && !emailValide(email) && (
-                <p className="text-red-400 text-xs mt-1">❌ Adresse email invalide</p>
-              )}
-              {email.length > 0 && emailValide(email) && (
-                <p className="text-green-500 text-xs mt-1">✅ Email valide</p>
-              )}
-            </div>
-
-            <ChampMotDePasse
-              value={password}
-              onChange={(val) => { setPassword(val); setErreur("") }}
-              visible={showPassLogin}
-              onToggle={() => setShowPassLogin(v => !v)}
-            />
-
-            <button onClick={handleLogin} disabled={loading}
-              className="w-full bg-blue-600 text-white py-2 rounded-lg font-semibold hover:bg-blue-700 transition disabled:opacity-50">
-              {loading ? "Connexion..." : "Se connecter"}
-            </button>
-
-            <div className="flex justify-between text-sm">
-              <p onClick={() => changerPage("inscription")}
-                className="text-blue-600 cursor-pointer hover:underline">Créer un compte</p>
-              <p onClick={() => changerPage("reset")}
-                className="text-blue-600 cursor-pointer hover:underline">Mot de passe oublié ?</p>
-            </div>
+          <div>
+            <h1 className="text-white font-black text-lg">SENBibliothèque</h1>
+            <p className="text-white/30 text-xs">keur xam-xam</p>
           </div>
-        )}
+        </div>
 
-        {/* ── INSCRIPTION ── */}
-        {page === "inscription" && (
-          <div className="space-y-4">
-            <input type="text" placeholder="Nom complet" value={nom}
-              onChange={(e) => { setNom(e.target.value); setErreur("") }}
-              className="w-full px-3 py-2 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-400"
-            />
-            <div>
-              <input type="email" placeholder="exemple@gmail.com" value={email}
-                onChange={(e) => { setEmail(e.target.value); setErreur("") }}
-                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-400 ${
-                  email.length > 0
-                    ? emailValide(email) ? "border-green-400" : "border-red-400"
-                    : "border-blue-200"
-                }`}
-              />
-              {email.length > 0 && !emailValide(email) && (
-                <p className="text-red-400 text-xs mt-1">❌ Adresse email invalide</p>
-              )}
-              {email.length > 0 && emailValide(email) && (
-                <p className="text-green-500 text-xs mt-1">✅ Email valide</p>
-              )}
-            </div>
-
-            <ChampMotDePasse
-              placeholder="Mot de passe fort"
-              value={password}
-              onChange={(val) => { setPassword(val); setErreur(""); setShowConditions(true) }}
-              visible={showPassReg}
-              onToggle={() => setShowPassReg(v => !v)}
-              showForce showConds showCondsVisible={showConditions}
-            />
-
-            <button onClick={handleRegister} disabled={loading}
-              className="w-full bg-blue-600 text-white py-2 rounded-lg font-semibold hover:bg-blue-700 transition disabled:opacity-50">
-              {loading ? "Inscription..." : "S'inscrire"}
-            </button>
-
-            <p onClick={() => changerPage("login")}
-              className="text-center text-sm text-blue-600 cursor-pointer hover:underline">
-              Déjà un compte ? Se connecter
-            </p>
+        <div className="relative z-10">
+          <h2 className="text-5xl font-black text-white leading-tight mb-4">
+            Votre espace<br />
+            <span className="gradient-text">de lecture</span><br />
+            et découverte
+          </h2>
+          <p className="text-white/40 text-base leading-relaxed mb-8">
+            Gérez vos emprunts, explorez le catalogue et suivez vos lectures en toute simplicité.
+          </p>
+          <div className="grid grid-cols-3 gap-3">
+            {[
+              { icon: BookOpen,     label: "Catalogue",   sub: "riche"     },
+              { icon: BookMarked,   label: "Emprunts",    sub: "simplifiés"},
+              { icon: User,         label: "Profil",      sub: "personnel" },
+            ].map(({ icon: Icon, label, sub }) => (
+              <div key={label} className="glass-card rounded-xl p-3 text-center">
+                <div className="w-8 h-8 rounded-lg bg-indigo-500/20 flex items-center justify-center mx-auto mb-2">
+                  <Icon size={16} className="text-indigo-400" />
+                </div>
+                <p className="text-white text-xs font-semibold">{label}</p>
+                <p className="text-white/30 text-[10px]">{sub}</p>
+              </div>
+            ))}
           </div>
-        )}
+        </div>
 
-        {/* ── RESET ── */}
-        {page === "reset" && (
-          <div className="space-y-4">
-            <div>
-              <input type="email" placeholder="exemple@gmail.com" value={email}
-                onChange={(e) => { setEmail(e.target.value); setErreur("") }}
-                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-400 ${
-                  email.length > 0
-                    ? emailValide(email) ? "border-green-400" : "border-red-400"
-                    : "border-blue-200"
-                }`}
-              />
-              {email.length > 0 && !emailValide(email) && (
-                <p className="text-red-400 text-xs mt-1">❌ Adresse email invalide</p>
-              )}
-              {email.length > 0 && emailValide(email) && (
-                <p className="text-green-500 text-xs mt-1">✅ Email valide</p>
-              )}
+        <p className="relative z-10 text-white/20 text-xs">
+          © 2026 SENBibliothèque — Tous droits réservés
+        </p>
+      </div>
+
+      {/* Right form */}
+      <div className="flex-1 flex items-center justify-center p-6">
+        <div className="w-full max-w-[400px]">
+
+          {/* Logo mobile */}
+          <div className="lg:hidden text-center mb-8">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-amber-400 flex items-center justify-center mx-auto mb-3 shadow-xl shadow-indigo-500/30">
+              <Library size={26} color="white" strokeWidth={2.5} />
             </div>
-
-            <button onClick={handleReset}
-              className="w-full bg-blue-600 text-white py-2 rounded-lg font-semibold hover:bg-blue-700 transition">
-              Réinitialiser mot de passe
-            </button>
-
-            <p onClick={() => changerPage("login")}
-              className="text-center text-sm text-blue-600 cursor-pointer hover:underline">
-              Retour à la connexion
-            </p>
+            <h1 className="text-white font-black text-xl">SENBibliothèque</h1>
+            <p className="text-white/30 text-sm">keur xam-xam</p>
           </div>
-        )}
+
+          {/* Tabs */}
+          <div className="flex gap-1 bg-white/[0.05] rounded-2xl p-1 mb-6">
+            {(["login", "inscription", "reset"] as PageAuth[]).map(p => (
+              <button key={p} onClick={() => goTo(p)}
+                className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                  page === p ? "gradient-btn text-white shadow" : "text-white/35 hover:text-white/60"
+                }`}>
+                {p === "login" ? "Connexion" : p === "inscription" ? "Inscription" : "Mot de passe"}
+              </button>
+            ))}
+          </div>
+
+          <div className="glass-card rounded-2xl p-7 border border-white/[0.07]">
+
+            {erreur && (
+              <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs rounded-xl px-4 py-3 mb-5 flex items-center gap-2">
+                <AlertTriangle size={14} className="flex-shrink-0" />
+                {erreur}
+              </div>
+            )}
+
+            {page === "login" && (
+              <div className="space-y-4">
+                <div>
+                  <label className="text-white/40 text-xs font-medium mb-1.5 block">Adresse email</label>
+                  <div className="relative">
+                    <Mail size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/25" />
+                    <input type="email" placeholder="vous@exemple.com" value={email}
+                      onChange={e => { setEmail(e.target.value); setErreur("") }}
+                      className={`${inputBase} pl-11`} />
+                  </div>
+                </div>
+                <div>
+                  <label className="text-white/40 text-xs font-medium mb-1.5 block">Mot de passe</label>
+                  <ChampMdp value={password} onChange={v => { setPassword(v); setErreur("") }}
+                    visible={showPL} onToggle={() => setShowPL(v => !v)} />
+                </div>
+                <button onClick={handleLogin} disabled={loading}
+                  className="gradient-btn w-full text-white py-3 rounded-xl font-bold text-sm disabled:opacity-50 mt-2">
+                  {loading ? "Connexion en cours..." : "Se connecter"}
+                </button>
+                <p onClick={() => goTo("reset")}
+                  className="text-center text-xs text-white/30 hover:text-amber-400 cursor-pointer transition">
+                  Mot de passe oublié ?
+                </p>
+              </div>
+            )}
+
+            {page === "inscription" && (
+              <div className="space-y-4">
+                <div>
+                  <label className="text-white/40 text-xs font-medium mb-1.5 block">Nom complet</label>
+                  <div className="relative">
+                    <User size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/25" />
+                    <input type="text" placeholder="Votre nom" value={nom}
+                      onChange={e => { setNom(e.target.value); setErreur("") }}
+                      className={`${inputBase} pl-11`} />
+                  </div>
+                </div>
+                <div>
+                  <label className="text-white/40 text-xs font-medium mb-1.5 block">Adresse email</label>
+                  <div className="relative">
+                    <Mail size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/25" />
+                    <input type="email" placeholder="vous@exemple.com" value={email}
+                      onChange={e => { setEmail(e.target.value); setErreur("") }}
+                      className={`${inputBase} pl-11`} />
+                  </div>
+                </div>
+                <div>
+                  <label className="text-white/40 text-xs font-medium mb-1.5 block">Mot de passe</label>
+                  <ChampMdp placeholder="Choisissez un mot de passe" value={password}
+                    onChange={v => { setPassword(v); setErreur(""); setShowConds(true) }}
+                    visible={showPR} onToggle={() => setShowPR(v => !v)}
+                    showForce showConds showCondsVisible={showConds} />
+                </div>
+                <button onClick={handleRegister} disabled={loading}
+                  className="gradient-btn w-full text-white py-3 rounded-xl font-bold text-sm disabled:opacity-50 mt-2">
+                  {loading ? "Création en cours..." : "Créer mon compte"}
+                </button>
+              </div>
+            )}
+
+            {page === "reset" && (
+              <div className="space-y-4">
+                <p className="text-white/40 text-xs text-center mb-2">
+                  Entrez votre email pour recevoir un lien de réinitialisation.
+                </p>
+                <div className="relative">
+                  <Mail size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/25" />
+                  <input type="email" placeholder="vous@exemple.com" value={email}
+                    onChange={e => { setEmail(e.target.value); setErreur("") }}
+                    className={`${inputBase} pl-11`} />
+                </div>
+                <button onClick={handleReset}
+                  className="gradient-btn w-full text-white py-3 rounded-xl font-bold text-sm">
+                  Envoyer le lien
+                </button>
+                <p onClick={() => goTo("login")}
+                  className="text-center text-xs text-white/30 hover:text-indigo-400 cursor-pointer transition">
+                  ← Retour à la connexion
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   )
