@@ -7,12 +7,17 @@ import ModalCondition from "./ModalCondition"
 
 const GENRES = ["Tous", "Roman", "Roman historique", "Philosophie", "Satire"]
 const TRIS   = [
-  { label: "Récent",  value: "recent"     },
-  { label: "A → Z",  value: "az"          },
-  { label: "Z → A",  value: "za"          },
-  { label: "Année ↑", value: "annee_asc"  },
-  { label: "Année ↓", value: "annee_desc" },
+  { label: "Récent",   value: "recent"     },
+  { label: "A → Z",   value: "az"          },
+  { label: "Z → A",   value: "za"          },
+  { label: "Année ↑",  value: "annee_asc"  },
+  { label: "Année ↓",  value: "annee_desc" },
 ]
+
+type Props = {
+  utilisateur: any
+  onLoginRequired: () => void
+}
 
 function CarteLivre({ livre, onClick, vue }: { livre: Livre; onClick: (l: Livre) => void; vue: "grille" | "liste" }) {
   const couleurGenre: Record<string, string> = {
@@ -86,7 +91,7 @@ function CarteLivre({ livre, onClick, vue }: { livre: Livre; onClick: (l: Livre)
   )
 }
 
-export default function Livres() {
+export default function Livres({ utilisateur, onLoginRequired }: Props) {
   const [livres,    setLivres]    = useState<Livre[]>([])
   const [loading,   setLoading]   = useState(true)
   const [recherche, setRecherche] = useState("")
@@ -96,7 +101,7 @@ export default function Livres() {
   const [anneeMin,  setAnneeMin]  = useState("")
   const [anneeMax,  setAnneeMax]  = useState("")
   const [vue,       setVue]       = useState<"grille" | "liste">("grille")
-  const [livreSelectionne, setLivreSelectionne] = useState<Livre | null>(null)
+  const [livreSelectionne,   setLivreSelectionne]   = useState<Livre | null>(null)
   const [afficherConditions, setAfficherConditions] = useState(false)
   const [conditionAcceptee,  setConditionAcceptee]  = useState(false)
   const [showFiltres, setShowFiltres] = useState(false)
@@ -124,7 +129,16 @@ export default function Livres() {
       return b.id - a.id
     })
 
+  const handleEmprunter = () => {
+    if (!utilisateur) {
+      onLoginRequired()
+      return
+    }
+    setAfficherConditions(true)
+  }
+
   const emprunterLivre = async () => {
+    if (!utilisateur) { onLoginRequired(); return }
     if (!livreSelectionne || !conditionAcceptee) return
     try {
       await api.post("/emprunts", { livreId: livreSelectionne.id })
@@ -141,7 +155,7 @@ export default function Livres() {
     }
   }
 
-  const selectClass = "bg-[#12162A] border border-white/10 text-white/70 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500/50 transition"
+  const selectClass = "bg-[#12162A] border border-white/[0.08] text-white/70 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500/50 transition"
 
   return (
     <div className="min-h-screen bg-[#0D0F1C] text-white p-6">
@@ -149,9 +163,21 @@ export default function Livres() {
       <div className="mb-6">
         <h2 className="text-3xl font-black gradient-text">Catalogue</h2>
         <p className="text-white/30 text-sm mt-1">{livres.length} livres dans la bibliothèque</p>
+        {!utilisateur && (
+          <div className="mt-3 bg-indigo-500/10 border border-indigo-500/20 rounded-xl px-4 py-2.5 flex items-center gap-2">
+            <BookOpen size={14} className="text-indigo-400 flex-shrink-0" />
+            <p className="text-indigo-300 text-xs">
+              Parcourez le catalogue librement.{" "}
+              <span onClick={onLoginRequired} className="text-amber-400 font-bold cursor-pointer hover:underline">
+                Connectez-vous
+              </span>{" "}
+              pour emprunter un livre.
+            </p>
+          </div>
+        )}
       </div>
 
-      {/* Barre de recherche */}
+      {/* Barre recherche */}
       <div className="glass-card rounded-2xl p-4 mb-5 border border-white/[0.06]">
         <div className="flex gap-3 mb-3">
           <div className="relative flex-1">
@@ -228,7 +254,7 @@ export default function Livres() {
 
       {livreSelectionne && !afficherConditions && (
         <Modallivre livre={livreSelectionne} onFermer={() => setLivreSelectionne(null)}
-          onEmprunter={() => setAfficherConditions(true)} />
+          onEmprunter={handleEmprunter} />
       )}
       {afficherConditions && livreSelectionne && (
         <ModalCondition livre={livreSelectionne} conditionAcceptee={conditionAcceptee}

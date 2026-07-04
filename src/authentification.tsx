@@ -110,19 +110,26 @@ export default function Authentification({ onConnexion }: Props) {
     } finally { setLoading(false) }
   }
 
-  const handleRegister = async () => {
-    if (!nom || !email || !password) return setErreur("Veuillez remplir tous les champs.")
-    if (!emailValide(email)) return setErreur("Adresse email invalide.")
-    try {
-      setLoading(true)
-      await api.post("/auth/register", { nom, email, password })
-      alert("Compte créé avec succès ! Connectez-vous.")
-      goTo("login")
-    } catch (e: any) {
-      setErreur(e.response?.data?.message || "Erreur lors de l'inscription.")
-    } finally { setLoading(false) }
-  }
+// Remplace handleRegister par :
+const handleRegister = async () => {
+  if (!nom || !email || !password) return setErreur("Veuillez remplir tous les champs.")
+  if (!emailValide(email)) return setErreur("Adresse email invalide.")
+  try {
+    setLoading(true)
+    // 1. Inscription
+    await api.post("/auth/register", { nom, email, password })
 
+    // 2. Connexion automatique
+    const { data } = await api.post("/auth/login", { email, password })
+    localStorage.setItem("token", data.access_token)
+    localStorage.setItem("user", JSON.stringify(data.user))
+
+    // 3. Redirection directe
+    onConnexion(data.user, data.access_token)
+  } catch (e: any) {
+    setErreur(e.response?.data?.message || "Erreur lors de l'inscription.")
+  } finally { setLoading(false) }
+}
   const handleReset = () => {
     if (!email) return setErreur("Veuillez entrer votre adresse email.")
     if (!emailValide(email)) return setErreur("Adresse email invalide.")

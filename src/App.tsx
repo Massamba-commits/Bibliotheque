@@ -34,35 +34,65 @@ export default function App() {
     setUtilisateur(null)
   }
 
-  if (!utilisateur) return <AuthPage onConnexion={handleConnexion} />
+  const isAdmin = utilisateur?.role === "admin"
 
-  const isAdmin = utilisateur.role === "admin"
+  // ── Routes accessibles sans connexion ──
+  const PublicLayout = ({ children }: { children: React.ReactNode }) => (
+    <div className="min-h-screen bg-[#0D0F1C]">
+      <Navbar
+        utilisateur={utilisateur}
+        onDeconnexion={handleDeconnexion}
+        notifications={notifications}
+        isPublic={!utilisateur}
+        onLoginClick={() => window.location.href = "/Bibliotheque/login"}
+      />
+      <main className={utilisateur ? "ml-[220px]" : ""}>{children}</main>
+    </div>
+  )
 
   return (
     <BrowserRouter basename="/Bibliotheque/">
-      <div className="min-h-screen bg-[#0F0A1E] flex">
+      <Routes>
 
-        {/* Sidebar */}
-        <Navbar
-          utilisateur={utilisateur}
-          onDeconnexion={handleDeconnexion}
-          notifications={notifications}
-        />
+        {/* ── Page login/register (accessible si pas connecté) ── */}
+        <Route path="/login" element={
+          utilisateur
+            ? <Navigate to="/dashboard" replace />
+            : <AuthPage onConnexion={handleConnexion} />
+        } />
 
-        {/* Contenu principal — décalé à droite */}
-        <main className="flex-1 ml-56 min-h-screen overflow-auto transition-all duration-300">
-          <Routes>
-            <Route path="/"             element={<Navigate to="/dashboard" replace />} />
-            <Route path="/dashboard"    element={<Dashboard />} />
-            <Route path="/livres"       element={<Livres />} />
-            {!isAdmin && <Route path="/mes-emprunts" element={<MesEmprunts />} />}
-            {!isAdmin && <Route path="/profil"       element={<Profil />} />}
-            {isAdmin  && <Route path="/admin"        element={<AdminPage />} />}
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
-          </Routes>
-        </main>
+        {/* ── Routes publiques (avec ou sans connexion) ── */}
+        <Route path="/dashboard" element={
+          <PublicLayout><Dashboard /></PublicLayout>
+        } />
+        <Route path="/livres" element={
+          <PublicLayout>
+            <Livres utilisateur={utilisateur} onLoginRequired={() => window.location.href = "/Bibliotheque/login"} />
+          </PublicLayout>
+        } />
 
-      </div>
+        {/* ── Routes privées (connexion requise) ── */}
+        <Route path="/mes-emprunts" element={
+          utilisateur && !isAdmin
+            ? <PublicLayout><MesEmprunts /></PublicLayout>
+            : <Navigate to="/login" replace />
+        } />
+        <Route path="/profil" element={
+          utilisateur && !isAdmin
+            ? <PublicLayout><Profil /></PublicLayout>
+            : <Navigate to="/login" replace />
+        } />
+        <Route path="/admin" element={
+          isAdmin
+            ? <PublicLayout><AdminPage /></PublicLayout>
+            : <Navigate to="/login" replace />
+        } />
+
+        {/* ── Redirections ── */}
+        <Route path="/"  element={<Navigate to="/dashboard" replace />} />
+        <Route path="*"  element={<Navigate to="/dashboard" replace />} />
+
+      </Routes>
     </BrowserRouter>
   )
 }
