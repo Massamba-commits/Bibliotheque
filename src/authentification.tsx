@@ -1,12 +1,17 @@
 import { useState } from "react"
-import { BookMarked } from "lucide-react";
-import { AlertTriangle } from "lucide-react";
-import { Eye, EyeOff, BookOpen, Mail, Lock, User, Library } from "lucide-react"
+import { Eye, EyeOff, BookOpen, Mail, Lock, User, Library, BookMarked, AlertTriangle, CheckCircle } from "lucide-react"
 import api from "./api"
 
-
 type PageAuth = "login" | "inscription" | "reset"
-type Props    = { onConnexion: (user: any, token: string) => void }
+
+type Props = {
+  onConnexion: (user: any, token: string) => void
+  toast?: {
+    success: (t: string, m?: string) => void
+    error:   (t: string, m?: string) => void
+    info:    (t: string, m?: string) => void
+  }
+}
 
 const emailValide = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)
 
@@ -21,12 +26,12 @@ const validerMdp = (p: string) => ({
 function getForce(p: string) {
   const score = Object.values(validerMdp(p)).filter(Boolean).length
   const cfg = [
-    { label: "",            color: "bg-white/10",   width: "w-0",    text: "text-white/30"  },
-    { label: "Très faible", color: "bg-red-500",    width: "w-1/5",  text: "text-red-400"   },
-    { label: "Faible",      color: "bg-orange-400", width: "w-2/5",  text: "text-orange-400"},
-    { label: "Moyen",       color: "bg-yellow-400", width: "w-3/5",  text: "text-yellow-400"},
-    { label: "Fort",        color: "bg-emerald-400",width: "w-4/5",  text: "text-emerald-400"},
-    { label: "Très fort",   color: "bg-emerald-500",width: "w-full", text: "text-emerald-400"},
+    { label: "",            color: "bg-white/10",    width: "w-0",    text: "text-white/30"   },
+    { label: "Très faible", color: "bg-red-500",     width: "w-1/5",  text: "text-red-400"    },
+    { label: "Faible",      color: "bg-orange-400",  width: "w-2/5",  text: "text-orange-400" },
+    { label: "Moyen",       color: "bg-yellow-400",  width: "w-3/5",  text: "text-yellow-400" },
+    { label: "Fort",        color: "bg-emerald-400", width: "w-4/5",  text: "text-emerald-400"},
+    { label: "Très fort",   color: "bg-emerald-500", width: "w-full", text: "text-emerald-400"},
   ]
   return { score, ...cfg[score] }
 }
@@ -65,11 +70,11 @@ function ChampMdp({ placeholder, value, onChange, visible, onToggle, showForce, 
       {showConds && showCondsVisible && (
         <div className="bg-white/[0.04] border border-white/[0.07] rounded-xl p-3 mt-2 space-y-1.5">
           {[
-            { label: "6 caractères minimum",  ok: v.longueur  },
-            { label: "Une majuscule (A-Z)",    ok: v.majuscule },
-            { label: "Une minuscule (a-z)",    ok: v.minuscule },
-            { label: "Un chiffre (0-9)",       ok: v.chiffre   },
-            { label: "Un caractère spécial",   ok: v.special   },
+            { label: "6 caractères minimum", ok: v.longueur  },
+            { label: "Une majuscule (A-Z)",   ok: v.majuscule },
+            { label: "Une minuscule (a-z)",   ok: v.minuscule },
+            { label: "Un chiffre (0-9)",      ok: v.chiffre   },
+            { label: "Un caractère spécial",  ok: v.special   },
           ].map(r => (
             <div key={r.label} className={`flex items-center gap-2 text-xs ${r.ok ? "text-emerald-400" : "text-white/30"}`}>
               <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${r.ok ? "bg-emerald-400" : "bg-white/20"}`} />
@@ -82,7 +87,7 @@ function ChampMdp({ placeholder, value, onChange, visible, onToggle, showForce, 
   )
 }
 
-export default function Authentification({ onConnexion }: Props) {
+export default function Authentification({ onConnexion, toast }: Props) {
   const [page,      setPage]      = useState<PageAuth>("login")
   const [email,     setEmail]     = useState("")
   const [password,  setPassword]  = useState("")
@@ -92,10 +97,15 @@ export default function Authentification({ onConnexion }: Props) {
   const [loading,   setLoading]   = useState(false)
   const [showPL,    setShowPL]    = useState(false)
   const [showPR,    setShowPR]    = useState(false)
+  const [resetSent, setResetSent] = useState(false)
 
-  const reset = () => { setEmail(""); setPassword(""); setNom(""); setErreur(""); setShowConds(false); setShowPL(false); setShowPR(false) }
-  const goTo  = (p: PageAuth) => { reset(); setPage(p) }
+  const reset = () => {
+    setEmail(""); setPassword(""); setNom(""); setErreur("")
+    setShowConds(false); setShowPL(false); setShowPR(false); setResetSent(false)
+  }
+  const goTo = (p: PageAuth) => { reset(); setPage(p) }
 
+  // ── Login ──
   const handleLogin = async () => {
     if (!email || !password) return setErreur("Veuillez remplir tous les champs.")
     if (!emailValide(email)) return setErreur("Adresse email invalide.")
@@ -110,30 +120,35 @@ export default function Authentification({ onConnexion }: Props) {
     } finally { setLoading(false) }
   }
 
-// Remplace handleRegister par :
-const handleRegister = async () => {
-  if (!nom || !email || !password) return setErreur("Veuillez remplir tous les champs.")
-  if (!emailValide(email)) return setErreur("Adresse email invalide.")
-  try {
-    setLoading(true)
-    // 1. Inscription
-    await api.post("/auth/register", { nom, email, password })
+  // ── Inscription + connexion auto ──
+  const handleRegister = async () => {
+    if (!nom || !email || !password) return setErreur("Veuillez remplir tous les champs.")
+    if (!emailValide(email)) return setErreur("Adresse email invalide.")
+    try {
+      setLoading(true)
+      await api.post("/auth/register", { nom, email, password })
+      const { data } = await api.post("/auth/login", { email, password })
+      localStorage.setItem("token", data.access_token)
+      localStorage.setItem("user", JSON.stringify(data.user))
+      toast?.success("Compte créé !", "Bienvenue sur SENBibliothèque 🎉")
+      onConnexion(data.user, data.access_token)
+    } catch (e: any) {
+      setErreur(e.response?.data?.message || "Erreur lors de l'inscription.")
+    } finally { setLoading(false) }
+  }
 
-    // 2. Connexion automatique
-    const { data } = await api.post("/auth/login", { email, password })
-    localStorage.setItem("token", data.access_token)
-    localStorage.setItem("user", JSON.stringify(data.user))
-
-    // 3. Redirection directe
-    onConnexion(data.user, data.access_token)
-  } catch (e: any) {
-    setErreur(e.response?.data?.message || "Erreur lors de l'inscription.")
-  } finally { setLoading(false) }
-}
-  const handleReset = () => {
+  // ── Reset mot de passe ──
+  const handleReset = async () => {
     if (!email) return setErreur("Veuillez entrer votre adresse email.")
     if (!emailValide(email)) return setErreur("Adresse email invalide.")
-    alert(`Un lien de réinitialisation a été envoyé à ${email}`)
+    try {
+      setLoading(true)
+      await api.post("/auth/forgot-password", { email })
+      setErreur("")
+      setResetSent(true)
+    } catch (e: any) {
+      setErreur(e.response?.data?.message || "Erreur lors de l'envoi.")
+    } finally { setLoading(false) }
   }
 
   const inputBase = "w-full bg-white/[0.06] border border-white/10 text-white placeholder-white/25 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-indigo-500/60 focus:ring-1 focus:ring-indigo-500/30 transition"
@@ -141,7 +156,7 @@ const handleRegister = async () => {
   return (
     <div className="min-h-screen animated-bg flex">
 
-      {/* Left branding */}
+      {/* ── Gauche branding ── */}
       <div className="hidden lg:flex flex-col justify-between w-[42%] p-12 relative overflow-hidden">
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute top-20 left-10 w-72 h-72 bg-indigo-600/10 rounded-full blur-3xl" />
@@ -169,9 +184,9 @@ const handleRegister = async () => {
           </p>
           <div className="grid grid-cols-3 gap-3">
             {[
-              { icon: BookOpen,     label: "Catalogue",   sub: "riche"     },
-              { icon: BookMarked,   label: "Emprunts",    sub: "simplifiés"},
-              { icon: User,         label: "Profil",      sub: "personnel" },
+              { icon: BookOpen,   label: "Catalogue", sub: "riche"      },
+              { icon: BookMarked, label: "Emprunts",  sub: "simplifiés" },
+              { icon: User,       label: "Profil",    sub: "personnel"  },
             ].map(({ icon: Icon, label, sub }) => (
               <div key={label} className="glass-card rounded-xl p-3 text-center">
                 <div className="w-8 h-8 rounded-lg bg-indigo-500/20 flex items-center justify-center mx-auto mb-2">
@@ -184,12 +199,10 @@ const handleRegister = async () => {
           </div>
         </div>
 
-        <p className="relative z-10 text-white/20 text-xs">
-          © 2026 SENBibliothèque — Tous droits réservés
-        </p>
+        <p className="relative z-10 text-white/20 text-xs">© 2026 SENBibliothèque — Tous droits réservés</p>
       </div>
 
-      {/* Right form */}
+      {/* ── Droite formulaire ── */}
       <div className="flex-1 flex items-center justify-center p-6">
         <div className="w-full max-w-[400px]">
 
@@ -216,6 +229,7 @@ const handleRegister = async () => {
 
           <div className="glass-card rounded-2xl p-7 border border-white/[0.07]">
 
+            {/* Erreur globale */}
             {erreur && (
               <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs rounded-xl px-4 py-3 mb-5 flex items-center gap-2">
                 <AlertTriangle size={14} className="flex-shrink-0" />
@@ -223,6 +237,7 @@ const handleRegister = async () => {
               </div>
             )}
 
+            {/* ── LOGIN ── */}
             {page === "login" && (
               <div className="space-y-4">
                 <div>
@@ -250,6 +265,7 @@ const handleRegister = async () => {
               </div>
             )}
 
+            {/* ── INSCRIPTION ── */}
             {page === "inscription" && (
               <div className="space-y-4">
                 <div>
@@ -284,27 +300,59 @@ const handleRegister = async () => {
               </div>
             )}
 
+            {/* ── RESET ── */}
             {page === "reset" && (
               <div className="space-y-4">
-                <p className="text-white/40 text-xs text-center mb-2">
-                  Entrez votre email pour recevoir un lien de réinitialisation.
-                </p>
-                <div className="relative">
-                  <Mail size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/25" />
-                  <input type="email" placeholder="vous@exemple.com" value={email}
-                    onChange={e => { setEmail(e.target.value); setErreur("") }}
-                    className={`${inputBase} pl-11`} />
-                </div>
-                <button onClick={handleReset}
-                  className="gradient-btn w-full text-white py-3 rounded-xl font-bold text-sm">
-                  Envoyer le lien
-                </button>
-                <p onClick={() => goTo("login")}
-                  className="text-center text-xs text-white/30 hover:text-indigo-400 cursor-pointer transition">
-                  ← Retour à la connexion
-                </p>
+                {resetSent ? (
+                  /* ── Confirmation envoi email ── */
+                  <div className="text-center py-2">
+                    <div className="w-16 h-16 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center mx-auto mb-4">
+                      <CheckCircle size={28} className="text-indigo-400" />
+                    </div>
+                    <h3 className="text-white font-black text-lg mb-2">Email envoyé !</h3>
+                    <p className="text-white/40 text-sm leading-relaxed mb-1">
+                      Un lien de réinitialisation a été envoyé à
+                    </p>
+                    <p className="text-amber-400 font-bold text-sm mb-4">{email}</p>
+                    <p className="text-white/25 text-xs mb-6">
+                      Vérifiez votre boîte de réception.<br />
+                      Le lien expire dans <strong className="text-white/40">15 minutes</strong>.
+                    </p>
+                    <button onClick={() => { setResetSent(false); setEmail("") }}
+                      className="text-indigo-400 hover:text-white text-xs font-semibold transition">
+                      ← Envoyer à un autre email
+                    </button>
+                  </div>
+                ) : (
+                  /* ── Formulaire reset ── */
+                  <>
+                    <div className="text-center mb-2">
+                      <div className="w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mx-auto mb-3">
+                        <Mail size={20} className="text-indigo-400" />
+                      </div>
+                      <p className="text-white/40 text-xs leading-relaxed">
+                        Entrez votre email pour recevoir un lien de réinitialisation.
+                      </p>
+                    </div>
+                    <div className="relative">
+                      <Mail size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/25" />
+                      <input type="email" placeholder="vous@exemple.com" value={email}
+                        onChange={e => { setEmail(e.target.value); setErreur("") }}
+                        className={`${inputBase} pl-11`} />
+                    </div>
+                    <button onClick={handleReset} disabled={loading}
+                      className="gradient-btn w-full text-white py-3 rounded-xl font-bold text-sm disabled:opacity-50">
+                      {loading ? "Envoi en cours..." : "Envoyer le lien"}
+                    </button>
+                    <p onClick={() => goTo("login")}
+                      className="text-center text-xs text-white/30 hover:text-indigo-400 cursor-pointer transition">
+                      ← Retour à la connexion
+                    </p>
+                  </>
+                )}
               </div>
             )}
+
           </div>
         </div>
       </div>

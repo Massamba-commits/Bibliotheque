@@ -8,8 +8,16 @@ import MesEmprunts from "./MesEmprunts"
 import Profil      from "./profil"
 import AdminPage   from "./AdminPage"
 import api         from "./api"
+import {ToastContainer} from "./Toast"
+import { useToast } from "./useToast" 
+
+
+
 
 export default function App() {
+  const { toasts, removeToast,success, error, warning, info } = useToast()
+
+
   const [utilisateur,   setUtilisateur]   = useState<any>(
     JSON.parse(localStorage.getItem("user") || "null")
   )
@@ -52,6 +60,7 @@ export default function App() {
 
   return (
     <BrowserRouter basename="/Bibliotheque/">
+      <ToastContainer toasts={toasts} onRemove={removeToast} />
       <Routes>
 
         {/* ── Page login/register (accessible si pas connecté) ── */}
