@@ -1,11 +1,13 @@
+
+import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
-  base: "/Bibliotheque/",
-  plugins: [
-    react(),
-    tailwindcss(),
-  ],
+  plugins: [react(),tailwindcss()],
+  base: '/Bibliotheque/',
+  server:{
+    host: true,
+    port: 5173,
+  }
 })

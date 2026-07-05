@@ -6,7 +6,7 @@ import api from "./api"
 export default function ResetPassword() {
   const [searchParams]  = useSearchParams()
   const navigate        = useNavigate()
-  const token           = searchParams.get("token") || ""
+ const token = decodeURIComponent(searchParams.get("token") || "")
 
   const [password,  setPassword]  = useState("")
   const [confirm,   setConfirm]   = useState("")
