@@ -10,6 +10,7 @@ import AdminPage   from "./AdminPage"
 import api         from "./api"
 import {ToastContainer} from "./Toast"
 import { useToast } from "./useToast" 
+import ResetPassword from "./Resetpassword"
 
 
 
@@ -62,7 +63,7 @@ export default function App() {
     <BrowserRouter basename="/Bibliotheque/">
       <ToastContainer toasts={toasts} onRemove={removeToast} />
       <Routes>
-
+      <Route path="/reset-password" element={<ResetPassword />} />
         {/* ── Page login/register (accessible si pas connecté) ── */}
         <Route path="/login" element={
           utilisateur
