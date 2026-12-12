@@ -28,6 +28,15 @@ function CarteLivre({ livre, onClick, vue }: { livre: Livre; onClick: (l: Livre)
   }
   const couleur  = couleurGenre[livre.genre] || "from-slate-600 to-slate-800"
   const hasImage = livre.image?.startsWith("http")
+  // Semantic badge variants keep stock and availability readable in both themes.
+  const disponibiliteBadge = livre.disponible
+    ? "catalogue-badge--success"
+    : "catalogue-badge--danger"
+  const stockBadge = livre.stock > 2
+    ? "catalogue-badge--success"
+    : livre.stock > 0
+      ? "catalogue-badge--warning"
+      : "catalogue-badge--danger"
 
   if (vue === "liste") {
     return (
@@ -41,17 +50,17 @@ function CarteLivre({ livre, onClick, vue }: { livre: Livre; onClick: (l: Livre)
           </div>
         )}
         <div className="flex-1 min-w-0">
-          <h3 className="font-bold text-white text-sm truncate">{livre.titre}</h3>
+          <h3 className="catalogue-card-title text-white truncate">{livre.titre}</h3>
           <p className="text-white/40 text-xs mt-0.5">{livre.auteur} · {livre.annee}</p>
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
-          <span className="text-xs bg-indigo-500/15 text-indigo-300 px-2 py-1 rounded-full hidden md:block">{livre.genre}</span>
-          <span className="text-xs bg-white/[0.05] text-white/35 px-2 py-1 rounded-full flex items-center gap-1">
+          <span className="catalogue-badge catalogue-badge--genre catalogue-badge--desktop-only">{livre.genre}</span>
+          <span className="catalogue-badge catalogue-badge--neutral">
             <Package size={10} /> {livre.stock}
           </span>
-          <span className={`text-xs px-2 py-1 rounded-full font-semibold ${
-            livre.disponible ? "bg-emerald-500/15 text-emerald-400" : "bg-red-500/15 text-red-400"
-          }`}>{livre.disponible ? "Dispo" : "Épuisé"}</span>
+          <span className={`catalogue-badge ${disponibiliteBadge}`}>
+            {livre.disponible ? "Disponible" : "Épuisé"}
+          </span>
         </div>
       </div>
     )
@@ -70,19 +79,19 @@ function CarteLivre({ livre, onClick, vue }: { livre: Livre; onClick: (l: Livre)
       )}
       <div className="p-4">
         <div className="flex justify-between items-start mb-2 gap-2">
-          <h2 className="font-bold text-white text-sm leading-tight line-clamp-2 flex-1">{livre.titre}</h2>
-          <span className={`text-xs px-2 py-0.5 rounded-full font-semibold flex-shrink-0 ${
-            livre.disponible ? "bg-emerald-500/15 text-emerald-400" : "bg-red-500/15 text-red-400"
-          }`}>{livre.disponible ? "Dispo" : "Épuisé"}</span>
+          <h2 className="catalogue-card-title text-white line-clamp-2 flex-1">{livre.titre}</h2>
+          <span className={`catalogue-badge flex-shrink-0 ${disponibiliteBadge}`}>
+            {livre.disponible ? "Disponible" : "Épuisé"}
+          </span>
         </div>
-        <p className="text-white/40 text-xs mb-3">{livre.auteur}</p>
+        <p className="catalogue-card-author text-white/40 mb-3">{livre.auteur}</p>
         <div className="flex justify-between items-center">
-          <span className="text-xs bg-indigo-500/15 text-indigo-300 px-2 py-1 rounded-full">{livre.genre}</span>
-          <span className="text-white/25 text-xs">{livre.annee}</span>
+          <span className="catalogue-badge catalogue-badge--genre">{livre.genre}</span>
+          <span className="catalogue-badge catalogue-badge--neutral">{livre.annee}</span>
         </div>
-        <div className="mt-2 flex items-center gap-1 text-xs">
-          <Package size={11} className={livre.stock > 2 ? "text-emerald-400" : livre.stock > 0 ? "text-amber-400" : "text-red-400"} />
-          <span className={livre.stock > 2 ? "text-emerald-400" : livre.stock > 0 ? "text-amber-400" : "text-red-400"}>
+        <div className="mt-3">
+          <span className={`catalogue-badge ${stockBadge}`}>
+            <Package size={12} />
             {livre.stock} exemplaire{livre.stock !== 1 ? "s" : ""}
           </span>
         </div>
@@ -158,13 +167,18 @@ export default function Livres({ utilisateur, onLoginRequired }: Props) {
   const selectClass = "bg-[#12162A] border border-white/[0.08] text-white/70 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500/50 transition"
 
   return (
-    <div className="min-h-screen bg-[#0D0F1C] text-white p-6">
+    <div className="page-content min-h-screen bg-[#0D0F1C] text-white p-6">
 
       <div className="mb-6">
-        <h2 className="text-3xl font-black gradient-text">Catalogue</h2>
-        <p className="text-white/30 text-sm mt-1">{livres.length} livres dans la bibliothèque</p>
+        <div className="page-heading">
+          <div>
+            <p className="page-eyebrow mb-2">À découvrir</p>
+            <h2 className="text-3xl md:text-4xl font-black gradient-text">Le catalogue</h2>
+            <p className="text-white/30 text-sm mt-2">{livres.length} livres à parcourir dans la bibliothèque</p>
+          </div>
+        </div>
         {!utilisateur && (
-          <div className="mt-3 bg-indigo-500/10 border border-indigo-500/20 rounded-xl px-4 py-2.5 flex items-center gap-2">
+          <div className="bg-indigo-500/10 border border-indigo-500/20 rounded-xl px-4 py-2.5 flex items-center gap-2">
             <BookOpen size={14} className="text-indigo-400 flex-shrink-0" />
             <p className="text-indigo-300 text-xs">
               Parcourez le catalogue librement.{" "}

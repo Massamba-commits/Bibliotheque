@@ -2,7 +2,7 @@ import { useState, useEffect } from "react"
 import { Link } from "react-router-dom"
 import {
   BookOpen, BookMarked, BookX, Users, ClipboardList,
-  AlertTriangle, TrendingUp, Wind, Droplets, Cloud
+  AlertTriangle, TrendingUp, Wind, Droplets, Cloud, ArrowRight, MapPin
 } from "lucide-react"
 import api from "./api"
 import { type Livre } from "./data"
@@ -14,7 +14,7 @@ import {
 type Meteo = { ville: string; temperature: number; description: string; icone: string; humidite: number; vent: number }
 type Stats  = { totalLivres: number; livresDisponibles: number; livresEmpruntes: number; totalEmprunts: number; totalUsers: number; empruntsEnRetard: number }
 
-const COLORS = ["#6366F1","#F4A261","#818CF8","#FBBF72","#A5B4FC","#FCD19C"]
+const COLORS = ["#28694b", "#c39b54", "#5a9270", "#d9b675", "#8bb79a", "#ead2a3"]
 
 function StatCard({ icon: Icon, label, value, color, sub }: {
   icon: any; label: string; value: number; color: string; sub?: string
@@ -22,7 +22,7 @@ function StatCard({ icon: Icon, label, value, color, sub }: {
   return (
     <div className="glass-card rounded-2xl p-5 card-hover">
       <div className="flex items-start justify-between mb-4">
-        <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${color}`}>
+        <div className={`stat-icon w-11 h-11 rounded-xl flex items-center justify-center ${color}`}>
           <Icon size={20} strokeWidth={2} color="white" />
         </div>
         <span className="text-white/20 text-xs font-medium bg-white/5 px-2 py-1 rounded-full">Total</span>
@@ -60,47 +60,54 @@ export default function Dashboard() {
   const salutation = heure < 12 ? "Bonjour" : heure < 18 ? "Bon après-midi" : "Bonsoir"
 
   return (
-    <div className="min-h-screen bg-[#0D0F1C] text-white p-6">
+    <div className="page-content min-h-screen bg-[#0D0F1C] text-white p-6">
 
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-start justify-between mb-8 gap-4">
+      {/* Editorial welcome panel keeps the dashboard's main action easy to find. */}
+      <div className="dashboard-heading flex flex-col lg:flex-row lg:items-center justify-between gap-5">
         <div>
-          <p className="text-white/40 text-sm font-medium mb-1">{salutation} 👋</p>
-          <h2 className="text-3xl font-black gradient-text">{user?.nom}</h2>
-          <p className="text-white/30 text-sm mt-1">
+          <p className="page-eyebrow mb-2">SENBibliothèque · Votre espace de lecture</p>
+          <h2 className="text-3xl md:text-4xl font-black gradient-text">{salutation}, {user?.nom || "lecteur"}.</h2>
+          <p className="text-white/30 text-sm mt-2">
             {new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
           </p>
         </div>
+        <div className="flex flex-col items-start gap-3 lg:items-end">
+          <Link to="/livres" className="gradient-btn inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white">
+            Explorer le catalogue <ArrowRight size={16} />
+          </Link>
 
-        {/* Météo */}
-        {meteo && (
-          <div className="glass-card rounded-2xl px-5 py-4 flex items-center gap-4 min-w-[220px]">
-            <img src={meteo.icone} alt={meteo.description} className="w-14 h-14 flex-shrink-0" />
-            <div className="flex-1">
-              <div className="flex items-center gap-2 mb-1">
-                <p className="text-white font-bold text-sm">Dakar</p>
-                <span className="text-xs bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-full">🇸🇳</span>
-              </div>
-              <p className="text-3xl font-black gradient-text">{Math.round(meteo.temperature)}°C</p>
-              <p className="text-white/35 text-xs capitalize mt-0.5">{meteo.description}</p>
-              <div className="flex gap-3 mt-2">
-                <span className="flex items-center gap-1 text-white/30 text-xs">
-                  <Droplets size={10} /> {meteo.humidite}%
-                </span>
-                <span className="flex items-center gap-1 text-white/30 text-xs">
-                  <Wind size={10} /> {meteo.vent}m/s
-                </span>
+          {/* Weather stays secondary so the catalogue remains the primary action. */}
+          {meteo && (
+            <div className="glass-card rounded-2xl px-5 py-4 flex items-center gap-4 min-w-[220px]">
+              <img src={meteo.icone} alt={meteo.description} className="w-14 h-14 flex-shrink-0" />
+              <div className="flex-1">
+                <div className="flex items-center gap-2 mb-1">
+                  <p className="text-white font-bold text-sm">Dakar</p>
+                  <span className="inline-flex items-center gap-1 text-xs bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-full">
+                    <MapPin size={11} /> Sénégal
+                  </span>
+                </div>
+                <p className="text-3xl font-black gradient-text">{Math.round(meteo.temperature)}°C</p>
+                <p className="text-white/35 text-xs capitalize mt-0.5">{meteo.description}</p>
+                <div className="flex gap-3 mt-2">
+                  <span className="flex items-center gap-1 text-white/30 text-xs">
+                    <Droplets size={10} /> {meteo.humidite}%
+                  </span>
+                  <span className="flex items-center gap-1 text-white/30 text-xs">
+                    <Wind size={10} /> {meteo.vent}m/s
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         <StatCard icon={BookOpen}   label="Total des livres"
           value={isAdmin ? (stats?.totalLivres ?? livres.length) : livres.length}
-          color="bg-gradient-to-br from-indigo-500 to-indigo-700" />
+          color="bg-gradient-to-br from-emerald-700 to-emerald-900" />
         <StatCard icon={BookMarked} label="Livres disponibles"
           value={isAdmin ? (stats?.livresDisponibles ?? 0) : livres.filter(l => l.disponible).length}
           color="bg-gradient-to-br from-emerald-500 to-teal-700" />
@@ -126,9 +133,9 @@ export default function Dashboard() {
           </div>
           <ResponsiveContainer width="100%" height={190}>
             <BarChart data={statParGenre}>
-              <XAxis dataKey="genre" tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 10 }} axisLine={false} tickLine={false} />
-              <YAxis allowDecimals={false} tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 10 }} axisLine={false} tickLine={false} />
-              <Tooltip contentStyle={{ background: "#12162A", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "12px", color: "white", fontSize: "12px" }} />
+              <XAxis dataKey="genre" tick={{ fill: "var(--text-muted)", fontSize: 10 }} axisLine={false} tickLine={false} />
+              <YAxis allowDecimals={false} tick={{ fill: "var(--text-muted)", fontSize: 10 }} axisLine={false} tickLine={false} />
+              <Tooltip contentStyle={{ background: "var(--surface)", border: "1px solid var(--border-color)", borderRadius: "12px", color: "var(--text-primary)", fontSize: "12px" }} />
               <Bar dataKey="count" radius={[6, 6, 0, 0]}>
                 {statParGenre.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
               </Bar>
@@ -144,11 +151,11 @@ export default function Dashboard() {
           <ResponsiveContainer width="100%" height={190}>
             <PieChart>
               <Pie data={statDispo} cx="50%" cy="50%" innerRadius={50} outerRadius={75} paddingAngle={4} dataKey="value">
-                <Cell fill="#6366F1" />
-                <Cell fill="#F4A261" />
+                <Cell fill="#28694b" />
+                <Cell fill="#c39b54" />
               </Pie>
               <Tooltip contentStyle={{ background: "#12162A", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "12px", color: "white", fontSize: "12px" }} />
-              <Legend formatter={v => <span style={{ color: "rgba(255,255,255,0.5)", fontSize: "12px" }}>{v}</span>} />
+              <Legend formatter={v => <span style={{ color: "var(--text-muted)", fontSize: "12px" }}>{v}</span>} />
             </PieChart>
           </ResponsiveContainer>
         </div>

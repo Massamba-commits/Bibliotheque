@@ -23,6 +23,15 @@ export default function App() {
     JSON.parse(localStorage.getItem("user") || "null")
   )
   const [notifications, setNotifications] = useState(0)
+  // Conserve le thème choisi lors des prochaines visites.
+  const [isLightMode, setIsLightMode] = useState(
+    () => localStorage.getItem("bibliotheque-theme") === "light"
+  )
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = isLightMode ? "light" : "dark"
+    localStorage.setItem("bibliotheque-theme", isLightMode ? "light" : "dark")
+  }, [isLightMode])
 
   useEffect(() => {
     if (!utilisateur || utilisateur.role === "admin") return
@@ -52,8 +61,9 @@ export default function App() {
         utilisateur={utilisateur}
         onDeconnexion={handleDeconnexion}
         notifications={notifications}
+        isLightMode={isLightMode}
+        onToggleTheme={() => setIsLightMode(theme => !theme)}
         isPublic={!utilisateur}
-        onLoginClick={() => window.location.href = "/Bibliotheque/login"}
       />
       <main className={utilisateur ? "ml-[220px]" : ""}>{children}</main>
     </div>
@@ -63,12 +73,21 @@ export default function App() {
     <BrowserRouter basename="/Bibliotheque/">
       <ToastContainer toasts={toasts} onRemove={removeToast} />
       <Routes>
-      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/reset-password" element={
+        <ResetPassword
+          isLightMode={isLightMode}
+          onToggleTheme={() => setIsLightMode(theme => !theme)}
+        />
+      } />
         {/* ── Page login/register (accessible si pas connecté) ── */}
         <Route path="/login" element={
           utilisateur
             ? <Navigate to="/dashboard" replace />
-            : <AuthPage onConnexion={handleConnexion} />
+            : <AuthPage
+                onConnexion={handleConnexion}
+                isLightMode={isLightMode}
+                onToggleTheme={() => setIsLightMode(theme => !theme)}
+              />
         } />
 
         {/* ── Routes publiques (avec ou sans connexion) ── */}

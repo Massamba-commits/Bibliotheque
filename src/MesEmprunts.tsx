@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react"
+import { AlertTriangle, Archive, BookOpen, Undo2 } from "lucide-react"
 import api from "./api"
 
 type Emprunt = {
@@ -74,7 +75,7 @@ export default function MesEmprunts() {
         {/* Alerte retard */}
         {enRetard.length > 0 && (
           <div className="bg-red-500/10 border border-red-500/30 rounded-2xl px-5 py-4 mb-6 flex items-center gap-3">
-            <span className="text-2xl">⚠️</span>
+            <AlertTriangle size={20} className="flex-shrink-0 text-red-400" aria-hidden="true" />
             <div>
               <p className="text-red-400 font-bold text-sm">
                 {enRetard.length} livre{enRetard.length > 1 ? "s" : ""} en retard
@@ -103,7 +104,9 @@ export default function MesEmprunts() {
               {e.livre.image?.startsWith("http") ? (
                 <img src={e.livre.image} alt={e.livre.titre} className="w-12 h-16 object-cover rounded-xl flex-shrink-0" />
               ) : (
-                <div className="w-12 h-16 rounded-xl bg-gradient-to-br from-violet-600 to-orange-500 flex items-center justify-center text-xl flex-shrink-0">📖</div>
+                <div className="book-cover-placeholder w-12 h-16 rounded-xl flex items-center justify-center flex-shrink-0">
+                  <BookOpen size={20} aria-hidden="true" />
+                </div>
               )}
               <div className="flex-1 min-w-0">
                 <p className="font-bold text-white truncate">{e.livre.titre}</p>
@@ -127,8 +130,8 @@ export default function MesEmprunts() {
                 <BadgeStatut statut={e.statut} />
                 {e.statut !== "retourne" && (
                   <button onClick={() => retourner(e.id)}
-                    className="text-xs px-3 py-1.5 rounded-xl border border-violet-500 text-violet-400 hover:bg-violet-500 hover:text-white transition">
-                    ↩ Retourner
+                    className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl border border-violet-500 text-violet-400 hover:bg-violet-500 hover:text-white transition">
+                    <Undo2 size={14} aria-hidden="true" /> Retourner
                   </button>
                 )}
               </div>
@@ -137,7 +140,11 @@ export default function MesEmprunts() {
 
           {(onglet === "encours" ? enCours : historique).length === 0 && (
             <div className="text-center py-16 text-white/30">
-              <div className="text-5xl mb-3">{onglet === "encours" ? "📭" : "📂"}</div>
+              <div className="empty-state-icon mx-auto mb-3">
+                {onglet === "encours"
+                  ? <BookOpen size={26} aria-hidden="true" />
+                  : <Archive size={26} aria-hidden="true" />}
+              </div>
               <p>{onglet === "encours" ? "Aucun emprunt en cours." : "Aucun historique."}</p>
             </div>
           )}

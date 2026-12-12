@@ -5,16 +5,25 @@ import {
   Shield, LogOut, ChevronLeft, ChevronRight,
   Bell, Library, LogIn
 } from "lucide-react"
+import ThemeToggle from "./ThemeToggle"
 
 type Props = {
   utilisateur: any
   onDeconnexion: () => void
   notifications?: number
   isPublic?: boolean
-  onLoginClick?: () => void
+  isLightMode: boolean
+  onToggleTheme: () => void
 }
 
-export default function Navbar({ utilisateur, onDeconnexion, notifications = 0, isPublic = false, onLoginClick }: Props) {
+export default function Navbar({
+  utilisateur,
+  onDeconnexion,
+  notifications = 0,
+  isPublic = false,
+  isLightMode,
+  onToggleTheme,
+}: Props) {
   const [collapsed, setCollapsed] = useState(false)
   const navigate   = useNavigate()
   const isAdmin    = utilisateur?.role === "admin"
@@ -22,7 +31,7 @@ export default function Navbar({ utilisateur, onDeconnexion, notifications = 0, 
   // ── Navbar horizontale si non connecté ──
   if (isPublic) {
     return (
-      <header className="bg-[#0D0F1C]/95 backdrop-blur-xl border-b border-white/[0.06] sticky top-0 z-50">
+      <header className="app-header bg-[#0D0F1C]/95 backdrop-blur-xl border-b border-white/[0.06] sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-amber-400 flex items-center justify-center shadow-lg">
@@ -41,7 +50,7 @@ export default function Navbar({ utilisateur, onDeconnexion, notifications = 0, 
                   isActive ? "bg-white/10 text-white" : "text-white/45 hover:text-white hover:bg-white/[0.06]"
                 }`
               }>
-              <LayoutDashboard size={16} /> Dashboard
+              <LayoutDashboard size={16} /> Accueil
             </NavLink>
             <NavLink to="/livres"
               className={({ isActive }) =>
@@ -49,12 +58,14 @@ export default function Navbar({ utilisateur, onDeconnexion, notifications = 0, 
                   isActive ? "bg-white/10 text-white" : "text-white/45 hover:text-white hover:bg-white/[0.06]"
                 }`
               }>
-              <BookOpen size={16} /> Livres
+              <BookOpen size={16} /> Catalogue
             </NavLink>
           </nav>
 
+          <ThemeToggle isLightMode={isLightMode} onToggle={onToggleTheme} />
+
           <button onClick={() => navigate("/login")}
-            className="gradient-btn flex items-center gap-2 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-lg shadow-indigo-500/20">
+            className="gradient-btn flex shrink-0 items-center gap-2 whitespace-nowrap text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-lg shadow-indigo-500/20">
             <LogIn size={16} />
             Se connecter
           </button>
@@ -65,8 +76,8 @@ export default function Navbar({ utilisateur, onDeconnexion, notifications = 0, 
 
   // ── Sidebar si connecté ──
   const navItems = [
-    { to: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
-    { to: "/livres",    icon: BookOpen,         label: "Livres"    },
+    { to: "/dashboard", icon: LayoutDashboard, label: "Accueil"   },
+    { to: "/livres",    icon: BookOpen,         label: "Catalogue" },
     ...(!isAdmin ? [
       { to: "/mes-emprunts", icon: Bookmark, label: "Mes emprunts", badge: notifications },
       { to: "/profil",       icon: User,     label: "Mon profil"   },
@@ -76,7 +87,7 @@ export default function Navbar({ utilisateur, onDeconnexion, notifications = 0, 
   ]
 
   return (
-    <aside className={`fixed top-0 left-0 h-full bg-[#0D0F1C] border-r border-white/[0.06] flex flex-col transition-all duration-300 z-50 ${
+    <aside className={`app-sidebar fixed top-0 left-0 h-full bg-[#0D0F1C] border-r border-white/[0.06] flex flex-col transition-all duration-300 z-50 ${
       collapsed ? "w-[68px]" : "w-[220px]"
     }`}>
       <div className={`flex items-center gap-3 px-4 py-5 border-b border-white/[0.06] ${collapsed ? "justify-center" : ""}`}>
@@ -116,6 +127,12 @@ export default function Navbar({ utilisateur, onDeconnexion, notifications = 0, 
           </div>
         </div>
       )}
+
+      <ThemeToggle
+        isLightMode={isLightMode}
+        onToggle={onToggleTheme}
+        className="mx-3 mb-2 w-[calc(100%-1.5rem)]"
+      />
 
       <div className="p-3 border-t border-white/[0.06]">
         {!collapsed && (

@@ -2,8 +2,14 @@ import { useState } from "react"
 import { useSearchParams, useNavigate } from "react-router-dom"
 import { Lock, Eye, EyeOff, CheckCircle, AlertTriangle, Library } from "lucide-react"
 import api from "./api"
+import ThemeToggle from "./ThemeToggle"
 
-export default function ResetPassword() {
+type Props = {
+  isLightMode: boolean
+  onToggleTheme: () => void
+}
+
+export default function ResetPassword({ isLightMode, onToggleTheme }: Props) {
   const [searchParams]  = useSearchParams()
   const navigate        = useNavigate()
  const token = decodeURIComponent(searchParams.get("token") || "")
@@ -56,6 +62,11 @@ export default function ResetPassword() {
 
   return (
     <div className="min-h-screen animated-bg flex items-center justify-center p-6">
+      <ThemeToggle
+        isLightMode={isLightMode}
+        onToggle={onToggleTheme}
+        className="fixed right-5 top-5 z-50"
+      />
       <div className="w-full max-w-[400px]">
 
         {/* Logo */}

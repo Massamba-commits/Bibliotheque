@@ -1,11 +1,14 @@
 import { useState } from "react"
 import { Eye, EyeOff, BookOpen, Mail, Lock, User, Library, BookMarked, AlertTriangle, CheckCircle } from "lucide-react"
 import api from "./api"
+import ThemeToggle from "./ThemeToggle"
 
 type PageAuth = "login" | "inscription" | "reset"
 
 type Props = {
   onConnexion: (user: any, token: string) => void
+  isLightMode: boolean
+  onToggleTheme: () => void
   toast?: {
     success: (t: string, m?: string) => void
     error:   (t: string, m?: string) => void
@@ -87,7 +90,7 @@ function ChampMdp({ placeholder, value, onChange, visible, onToggle, showForce, 
   )
 }
 
-export default function Authentification({ onConnexion, toast }: Props) {
+export default function Authentification({ onConnexion, isLightMode, onToggleTheme, toast }: Props) {
   const [page,      setPage]      = useState<PageAuth>("login")
   const [email,     setEmail]     = useState("")
   const [password,  setPassword]  = useState("")
@@ -155,6 +158,11 @@ export default function Authentification({ onConnexion, toast }: Props) {
 
   return (
     <div className="min-h-screen animated-bg flex">
+      <ThemeToggle
+        isLightMode={isLightMode}
+        onToggle={onToggleTheme}
+        className="fixed right-5 top-5 z-50"
+      />
 
       {/* ── Gauche branding ── */}
       <div className="hidden lg:flex flex-col justify-between w-[42%] p-12 relative overflow-hidden">
