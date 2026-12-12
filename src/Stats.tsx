@@ -1,15 +1,14 @@
-import { livres } from "./data"
-type Livre = {
-    id: number;
-    titre: string;
-    auteur: string;
-    genre: string;
-    annee: number;
-    disponible: boolean;
-    image: string;
-    
-}
+import { useEffect, useState } from "react"
+import api from "./api"
+import type { Livre as LivreType } from "./data"
+
 export default function Livre() {
+  const [livres, setLivres] = useState<LivreType[]>([])
+
+  useEffect(() => {
+    api.get("/livres").then(r => setLivres(r.data)).catch(console.error)
+  }, [])
+
   return (
     <div className="grid grid-cols-3 gap-4 mb-10">
       {[

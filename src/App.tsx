@@ -16,7 +16,7 @@ import ResetPassword from "./Resetpassword"
 
 
 export default function App() {
-  const { toasts, removeToast,success, error, warning, info } = useToast()
+  const { toasts, removeToast } = useToast()
 
 
   const [utilisateur,   setUtilisateur]   = useState<any>(

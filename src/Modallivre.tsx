@@ -1,4 +1,4 @@
-import { X, BookOpen, User, Calendar, Hash, Package } from "lucide-react"
+import { X, BookOpen, Calendar, Hash, Package } from "lucide-react"
 import type { Livre } from "./data"
 
 type Props = { livre: Livre; onFermer: () => void; onEmprunter: () => void }
