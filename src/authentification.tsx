@@ -1,7 +1,8 @@
 import { useState } from "react"
-import { Eye, EyeOff, BookOpen, Mail, Lock, User, Library, BookMarked, AlertTriangle, CheckCircle } from "lucide-react"
+import { Eye, EyeOff, BookOpen, Mail, Lock, User, BookMarked, AlertTriangle, CheckCircle } from "lucide-react"
 import api from "./api"
 import ThemeToggle from "./ThemeToggle"
+import brandMark from "./assets/senbibliotheque-mark.svg"
 
 type PageAuth = "login" | "inscription" | "reset"
 
@@ -172,12 +173,10 @@ export default function Authentification({ onConnexion, isLightMode, onToggleThe
         </div>
 
         <div className="relative z-10 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-amber-400 flex items-center justify-center shadow-lg">
-            <Library size={20} color="white" strokeWidth={2.5} />
-          </div>
+          <img src={brandMark} alt="" className="brand-mark h-12 w-12 rounded-2xl shadow-sm" />
           <div>
             <h1 className="text-white font-black text-lg">SENBibliothèque</h1>
-            <p className="text-white/30 text-xs">keur xam-xam</p>
+            <p className="text-white/55 text-xs tracking-[0.16em] uppercase">La bibliothèque de chez nous</p>
           </div>
         </div>
 
@@ -216,11 +215,9 @@ export default function Authentification({ onConnexion, isLightMode, onToggleThe
 
           {/* Logo mobile */}
           <div className="lg:hidden text-center mb-8">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-amber-400 flex items-center justify-center mx-auto mb-3 shadow-xl shadow-indigo-500/30">
-              <Library size={26} color="white" strokeWidth={2.5} />
-            </div>
+            <img src={brandMark} alt="" className="brand-mark h-16 w-16 rounded-3xl mx-auto mb-3 shadow-md" />
             <h1 className="text-white font-black text-xl">SENBibliothèque</h1>
-            <p className="text-white/30 text-sm">keur xam-xam</p>
+            <p className="text-white/55 text-xs mt-1 tracking-[0.16em] uppercase">La bibliothèque de chez nous</p>
           </div>
 
           {/* Tabs */}

@@ -25,7 +25,7 @@ export default function App() {
   const [notifications, setNotifications] = useState(0)
   // Conserve le thème choisi lors des prochaines visites.
   const [isLightMode, setIsLightMode] = useState(
-    () => localStorage.getItem("bibliotheque-theme") === "light"
+    () => localStorage.getItem("bibliotheque-theme") !== "dark"
   )
 
   useEffect(() => {

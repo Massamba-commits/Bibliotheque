@@ -14,7 +14,7 @@ import {
 type Meteo = { ville: string; temperature: number; description: string; icone: string; humidite: number; vent: number }
 type Stats  = { totalLivres: number; livresDisponibles: number; livresEmpruntes: number; totalEmprunts: number; totalUsers: number; empruntsEnRetard: number }
 
-const COLORS = ["#28694b", "#c39b54", "#5a9270", "#d9b675", "#8bb79a", "#ead2a3"]
+const COLORS = ["#2b4c70", "#c39b54", "#6f8eae", "#d9b675", "#9ab6d8", "#ead2a3"]
 
 function StatCard({ icon: Icon, label, value, color, sub }: {
   icon: any; label: string; value: number; color: string; sub?: string
@@ -107,10 +107,10 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         <StatCard icon={BookOpen}   label="Total des livres"
           value={isAdmin ? (stats?.totalLivres ?? livres.length) : livres.length}
-          color="bg-gradient-to-br from-emerald-700 to-emerald-900" />
+          color="bg-gradient-to-br from-blue-700 to-blue-900" />
         <StatCard icon={BookMarked} label="Livres disponibles"
           value={isAdmin ? (stats?.livresDisponibles ?? 0) : livres.filter(l => l.disponible).length}
-          color="bg-gradient-to-br from-emerald-500 to-teal-700" />
+          color="bg-gradient-to-br from-blue-500 to-blue-700" />
         <StatCard icon={BookX}      label="Livres empruntés"
           value={isAdmin ? (stats?.livresEmpruntes ?? 0) : livres.filter(l => !l.disponible).length}
           color="bg-gradient-to-br from-amber-500 to-orange-600" />
@@ -151,7 +151,7 @@ export default function Dashboard() {
           <ResponsiveContainer width="100%" height={190}>
             <PieChart>
               <Pie data={statDispo} cx="50%" cy="50%" innerRadius={50} outerRadius={75} paddingAngle={4} dataKey="value">
-                <Cell fill="#28694b" />
+                <Cell fill="#2b4c70" />
                 <Cell fill="#c39b54" />
               </Pie>
               <Tooltip contentStyle={{ background: "#12162A", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "12px", color: "white", fontSize: "12px" }} />

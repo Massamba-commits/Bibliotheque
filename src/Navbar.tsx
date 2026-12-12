@@ -3,9 +3,10 @@ import { NavLink, useNavigate } from "react-router-dom"
 import {
   LayoutDashboard, BookOpen, Bookmark, User,
   Shield, LogOut, ChevronLeft, ChevronRight,
-  Bell, Library, LogIn
+  Bell, LogIn
 } from "lucide-react"
 import ThemeToggle from "./ThemeToggle"
+import brandMark from "./assets/senbibliotheque-mark.svg"
 
 type Props = {
   utilisateur: any
@@ -34,12 +35,10 @@ export default function Navbar({
       <header className="app-header bg-[#0D0F1C]/95 backdrop-blur-xl border-b border-white/[0.06] sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-amber-400 flex items-center justify-center shadow-lg">
-              <Library size={18} color="white" strokeWidth={2.5} />
-            </div>
+            <img src={brandMark} alt="" className="brand-mark h-11 w-11 rounded-2xl shadow-sm" />
             <div>
-              <h1 className="text-white font-black text-sm">SENBibliothèque</h1>
-              <p className="text-white/25 text-[10px]">keur xam-xam</p>
+              <h1 className="brand-name text-white font-black text-base">SENBibliothèque</h1>
+              <p className="text-white/45 text-[10px] tracking-[0.16em] uppercase">La bibliothèque de chez nous</p>
             </div>
           </div>
 
@@ -91,13 +90,11 @@ export default function Navbar({
       collapsed ? "w-[68px]" : "w-[220px]"
     }`}>
       <div className={`flex items-center gap-3 px-4 py-5 border-b border-white/[0.06] ${collapsed ? "justify-center" : ""}`}>
-        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-amber-400 flex items-center justify-center flex-shrink-0 shadow-lg shadow-indigo-500/30">
-          <Library size={18} color="white" strokeWidth={2.5} />
-        </div>
+        <img src={brandMark} alt="" className="brand-mark h-11 w-11 rounded-2xl flex-shrink-0 shadow-sm" />
         {!collapsed && (
           <div>
-            <h1 className="text-white font-black text-sm leading-none">SENBiblio</h1>
-            <p className="text-white/25 text-[10px] mt-0.5 font-medium">keur xam-xam</p>
+            <h1 className="brand-name text-white font-black text-sm leading-none">SENBibliothèque</h1>
+            <p className="text-white/55 text-[10px] mt-1 font-medium tracking-wide">Lire, partager, grandir</p>
           </div>
         )}
       </div>

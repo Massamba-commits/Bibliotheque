@@ -1,11 +1,19 @@
 import { useState, useEffect } from "react"
-import { Search, BookOpen, LayoutGrid, List, SlidersHorizontal, Package } from "lucide-react"
+import { Link } from "react-router-dom"
+import { Search, BookOpen, LayoutGrid, List, SlidersHorizontal, Package, ArrowDown, ArrowRight, RotateCcw } from "lucide-react"
 import api from "./api"
 import { type Livre } from "./data"
 import Modallivre from "./Modallivre"
 import ModalCondition from "./ModalCondition"
+import brandMark from "./assets/senbibliotheque-mark.svg"
 
 const GENRES = ["Tous", "Roman", "Roman historique", "Philosophie", "Satire"]
+const COUVERTURES = [
+  `${import.meta.env.BASE_URL}images/laventure_ambigue.jpg`,
+  `${import.meta.env.BASE_URL}images/les_bouts_de_bois_de_dieu.jpg`,
+  `${import.meta.env.BASE_URL}images/une_si_longue_lettre.png`,
+  `${import.meta.env.BASE_URL}images/xala.jpg`,
+]
 const TRIS   = [
   { label: "Récent",   value: "recent"     },
   { label: "A → Z",   value: "az"          },
@@ -119,6 +127,14 @@ export default function Livres({ utilisateur, onLoginRequired }: Props) {
     api.get("/livres").then(r => setLivres(r.data)).catch(console.error).finally(() => setLoading(false))
   }, [])
 
+  const reinitialiserFiltres = () => {
+    setRecherche("")
+    setGenre("Tous")
+    setDispo("tous")
+    setAnneeMin("")
+    setAnneeMax("")
+  }
+
   const livresFiltres = livres
     .filter(l => {
       const q = recherche.toLowerCase()
@@ -164,103 +180,174 @@ export default function Livres({ utilisateur, onLoginRequired }: Props) {
     }
   }
 
-  const selectClass = "bg-[#12162A] border border-white/[0.08] text-white/70 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500/50 transition"
+  const selectClass = "catalogue-control bg-[#12162A] border border-white/[0.08] text-white/70 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-indigo-500/50 transition"
 
   return (
-    <div className="page-content min-h-screen bg-[#0D0F1C] text-white p-6">
+    <div className="page-content catalogue-page min-h-screen bg-[#0D0F1C] p-4 md:p-8">
 
-      <div className="mb-6">
-        <div className="page-heading">
+      <section className="catalogue-hero">
+        <div className="catalogue-hero-copy">
+          <div className="catalogue-brandline">
+            <img src={brandMark} alt="" className="h-10 w-10 rounded-xl" />
+            <span>SENBibliothèque <i /> Lire, partager, grandir</span>
+          </div>
+          <p className="page-eyebrow">Des histoires d'ici et d'ailleurs</p>
+          <h1 className="catalogue-hero-title">
+            Une bibliothèque<br />
+            <em>qui vous ressemble.</em>
+          </h1>
+          <p className="catalogue-hero-description">
+            Explorez les voix de la littérature sénégalaise et trouvez votre prochaine lecture.
+            Consultez les ouvrages disponibles et empruntez en quelques instants.
+          </p>
+          <a href="#catalogue-books" className="catalogue-hero-action">
+            Explorer les ouvrages <ArrowDown size={16} />
+          </a>
+          <div className="catalogue-hero-meta">
+            <span><strong>{livres.length}</strong> ouvrage{livres.length !== 1 ? "s" : ""} au catalogue</span>
+            <span className="catalogue-meta-divider" />
+            <span>Un espace de lecture pour tous</span>
+          </div>
+        </div>
+        <div className="catalogue-hero-art" aria-hidden="true">
+          <div className="catalogue-art-orbit" />
+          <div className="catalogue-cover-stack">
+            {COUVERTURES.map((src, index) => (
+              <img key={src} src={src} alt="" className={`catalogue-cover catalogue-cover--${index + 1}`} />
+            ))}
+          </div>
+          <div className="catalogue-art-caption">
+            <span>Les mots nous rapprochent</span>
+            <strong>Teranga par la lecture</strong>
+          </div>
+        </div>
+      </section>
+
+      {!utilisateur && (
+        <div className="catalogue-member-note">
+          <BookOpen size={17} />
+          <p>La consultation est libre. <button onClick={onLoginRequired}>Connectez-vous</button> pour emprunter un livre.</p>
+          <ArrowRight size={16} className="catalogue-note-arrow" />
+        </div>
+      )}
+
+      <section className="catalogue-browser" id="catalogue-books">
+        <div className="catalogue-section-heading">
           <div>
-            <p className="page-eyebrow mb-2">À découvrir</p>
-            <h2 className="text-3xl md:text-4xl font-black gradient-text">Le catalogue</h2>
-            <p className="text-white/30 text-sm mt-2">{livres.length} livres à parcourir dans la bibliothèque</p>
+            <p className="page-eyebrow">Parcourir la collection</p>
+            <h2>À chacun son histoire.</h2>
           </div>
-        </div>
-        {!utilisateur && (
-          <div className="bg-indigo-500/10 border border-indigo-500/20 rounded-xl px-4 py-2.5 flex items-center gap-2">
-            <BookOpen size={14} className="text-indigo-400 flex-shrink-0" />
-            <p className="text-indigo-300 text-xs">
-              Parcourez le catalogue librement.{" "}
-              <span onClick={onLoginRequired} className="text-amber-400 font-bold cursor-pointer hover:underline">
-                Connectez-vous
-              </span>{" "}
-              pour emprunter un livre.
-            </p>
-          </div>
-        )}
-      </div>
-
-      {/* Barre recherche */}
-      <div className="glass-card rounded-2xl p-4 mb-5 border border-white/[0.06]">
-        <div className="flex gap-3 mb-3">
-          <div className="relative flex-1">
-            <Search size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/25" />
-            <input type="text" placeholder="Rechercher un titre ou un auteur..." value={recherche}
-              onChange={e => setRecherche(e.target.value)}
-              className="w-full bg-white/[0.05] border border-white/[0.07] text-white placeholder-white/25 rounded-xl pl-11 pr-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500/50 transition" />
-          </div>
-          <button onClick={() => setShowFiltres(v => !v)}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition ${
-              showFiltres ? "gradient-btn text-white border-transparent" : "border-white/10 text-white/50 hover:text-white hover:bg-white/5"
-            }`}>
-            <SlidersHorizontal size={15} />
-            <span className="hidden md:block">Filtres</span>
-          </button>
+          <p>Recherchez un titre, un auteur ou laissez-vous guider par les filtres.</p>
         </div>
 
-        {showFiltres && (
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 pt-3 border-t border-white/[0.06]">
-            <select value={genre} onChange={e => setGenre(e.target.value)} className={selectClass}>
-              {GENRES.map(g => <option key={g} value={g} className="bg-[#12162A]">{g}</option>)}
-            </select>
-            <select value={dispo} onChange={e => setDispo(e.target.value as any)} className={selectClass}>
-              <option value="tous"     className="bg-[#12162A]">Disponibilité</option>
-              <option value="dispo"    className="bg-[#12162A]">Disponibles</option>
-              <option value="emprunte" className="bg-[#12162A]">Empruntés</option>
-            </select>
-            <select value={tri} onChange={e => setTri(e.target.value)} className={selectClass}>
-              {TRIS.map(t => <option key={t.value} value={t.value} className="bg-[#12162A]">{t.label}</option>)}
-            </select>
-            <input type="number" placeholder="Année min" value={anneeMin}
-              onChange={e => setAnneeMin(e.target.value)}
-              className="bg-[#12162A] border border-white/10 text-white/70 placeholder-white/25 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500/50" />
-            <input type="number" placeholder="Année max" value={anneeMax}
-              onChange={e => setAnneeMax(e.target.value)}
-              className="bg-[#12162A] border border-white/10 text-white/70 placeholder-white/25 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500/50" />
-          </div>
-        )}
-
-        <div className="flex items-center justify-between mt-3">
-          <p className="text-white/30 text-xs">{livresFiltres.length} résultat{livresFiltres.length !== 1 ? "s" : ""}</p>
-          <div className="flex gap-1">
-            <button onClick={() => setVue("grille")}
-              className={`p-2 rounded-lg transition ${vue === "grille" ? "gradient-btn text-white" : "text-white/30 hover:text-white hover:bg-white/5"}`}>
-              <LayoutGrid size={15} />
-            </button>
-            <button onClick={() => setVue("liste")}
-              className={`p-2 rounded-lg transition ${vue === "liste" ? "gradient-btn text-white" : "text-white/30 hover:text-white hover:bg-white/5"}`}>
-              <List size={15} />
+        <div className="catalogue-tools glass-card">
+          <div className="catalogue-search-row">
+            <div className="catalogue-search-box">
+              <Search size={19} aria-hidden="true" />
+              <input
+                type="search"
+                aria-label="Rechercher un titre ou un auteur"
+                placeholder="Un titre, un auteur..."
+                value={recherche}
+                onChange={e => setRecherche(e.target.value)}
+              />
+            </div>
+            <button
+              onClick={() => setShowFiltres(v => !v)}
+              aria-expanded={showFiltres}
+              className={`catalogue-filter-button ${showFiltres ? "is-active" : ""}`}
+            >
+              <SlidersHorizontal size={17} />
+              <span>Filtres</span>
             </button>
           </div>
-        </div>
-      </div>
 
-      {/* Résultats */}
+          <div className="catalogue-genre-row" aria-label="Filtrer par genre">
+            {GENRES.map(g => (
+              <button
+                key={g}
+                onClick={() => setGenre(g)}
+                className={`catalogue-genre-chip ${genre === g ? "is-active" : ""}`}
+                aria-pressed={genre === g}
+              >
+                {g}
+              </button>
+            ))}
+          </div>
+
+          {showFiltres && (
+            <div className="catalogue-advanced-filters">
+              <select aria-label="Disponibilité" value={dispo} onChange={e => setDispo(e.target.value as typeof dispo)} className={selectClass}>
+                <option value="tous">Toutes les disponibilités</option>
+                <option value="dispo">Disponibles</option>
+                <option value="emprunte">Empruntés</option>
+              </select>
+              <select aria-label="Trier les livres" value={tri} onChange={e => setTri(e.target.value)} className={selectClass}>
+                {TRIS.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+              </select>
+              <input aria-label="Année minimale" type="number" placeholder="Année min." value={anneeMin}
+                onChange={e => setAnneeMin(e.target.value)} className={selectClass} />
+              <input aria-label="Année maximale" type="number" placeholder="Année max." value={anneeMax}
+                onChange={e => setAnneeMax(e.target.value)} className={selectClass} />
+            </div>
+          )}
+
+          <div className="catalogue-results-toolbar">
+            <p><strong>{livresFiltres.length}</strong> résultat{livresFiltres.length !== 1 ? "s" : ""}</p>
+            <div className="catalogue-view-toggle" aria-label="Mode d'affichage">
+              <button onClick={() => setVue("grille")} aria-label="Affichage en grille" aria-pressed={vue === "grille"}
+                className={vue === "grille" ? "is-active" : ""}>
+                <LayoutGrid size={17} />
+              </button>
+              <button onClick={() => setVue("liste")} aria-label="Affichage en liste" aria-pressed={vue === "liste"}
+                className={vue === "liste" ? "is-active" : ""}>
+                <List size={17} />
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {loading ? (
-        <div className="text-center py-20 text-white/30">
-          <BookOpen size={40} className="mx-auto mb-4 animate-pulse" />
-          <p>Chargement du catalogue...</p>
+        <div className="catalogue-status" role="status">
+          <BookOpen size={28} className="animate-pulse" />
+          <p>Nous ouvrons les rayons...</p>
         </div>
       ) : livresFiltres.length === 0 ? (
-        <div className="text-center py-20 text-white/30">
-          <Search size={40} className="mx-auto mb-4" />
-          <p>Aucun livre trouvé.</p>
-        </div>
+        livres.length === 0 ? (
+          <section className="catalogue-empty">
+            <div className="catalogue-empty-art" aria-hidden="true">
+              <BookOpen size={42} />
+              <span />
+            </div>
+            <div>
+              <p className="page-eyebrow">Les rayons se remplissent</p>
+              <h2>Votre prochaine lecture se prépare.</h2>
+              <p>Le catalogue n'a pas encore reçu ses premiers ouvrages. Revenez bientôt pour découvrir la collection.</p>
+              {utilisateur?.role === "admin" && (
+                <Link to="/admin" className="catalogue-empty-action">
+                  Ajouter le premier livre <ArrowRight size={16} />
+                </Link>
+              )}
+            </div>
+          </section>
+        ) : (
+          <section className="catalogue-empty catalogue-empty--search">
+            <div className="catalogue-empty-art" aria-hidden="true"><Search size={36} /></div>
+            <div>
+              <p className="page-eyebrow">Aucun résultat</p>
+              <h2>Essayez une autre recherche.</h2>
+              <p>Aucun ouvrage ne correspond à ces critères. Modifiez les filtres pour élargir votre recherche.</p>
+              <button onClick={reinitialiserFiltres} className="catalogue-empty-action">
+                <RotateCcw size={15} /> Réinitialiser les filtres
+              </button>
+            </div>
+          </section>
+        )
       ) : (
         <div className={vue === "grille"
-          ? "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4"
-          : "space-y-2"
+          ? "catalogue-book-grid grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4"
+          : "catalogue-book-list space-y-3"
         }>
           {livresFiltres.map(l => <CarteLivre key={l.id} livre={l} onClick={setLivreSelectionne} vue={vue} />)}
         </div>
