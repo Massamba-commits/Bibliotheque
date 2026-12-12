@@ -71,6 +71,27 @@ export default function Dashboard() {
             {new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
           </p>
         </div>
+        <div className="dashboard-editorial-art" role="group" aria-label="Quelques livres de la collection">
+          <img
+            className="dashboard-cover dashboard-cover--one"
+            src={`${import.meta.env.BASE_URL}images/les_bouts_de_bois_de_dieu.jpg`}
+            alt="Couverture de Les Bouts de bois de Dieu"
+          />
+          <img
+            className="dashboard-cover dashboard-cover--two"
+            src={`${import.meta.env.BASE_URL}images/laventure_ambigue.jpg`}
+            alt="Couverture de L'Aventure ambiguë"
+          />
+          <img
+            className="dashboard-cover dashboard-cover--three"
+            src={`${import.meta.env.BASE_URL}images/une_si_longue_lettre.png`}
+            alt="Couverture de Une si longue lettre"
+          />
+          <div className="dashboard-art-note">
+            <span>À découvrir</span>
+            <strong>Des voix, des histoires, un Sénégal</strong>
+          </div>
+        </div>
         <div className="flex flex-col items-start gap-3 lg:items-end">
           <Link to="/livres" className="gradient-btn inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white">
             Explorer le catalogue <ArrowRight size={16} />
