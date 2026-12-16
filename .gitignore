@@ -25,3 +25,7 @@ dist-ssr
 *.sln
 *.sw?
 senbib-backend 
+
+.env
+*.env
+rapport.json
